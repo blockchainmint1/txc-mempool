@@ -190,6 +190,8 @@ export const Route = createFileRoute("/api/v1/block-times")({
           (c) => c.length > 1,
         );
         if (chunks.length === 0) {
+          const stale = lastGood(cacheKey, 30 * 60_000);
+          if (stale) return staleResponse(stale);
           return errorResponse("no block data returned from backend", 502);
         }
 
@@ -228,7 +230,9 @@ export const Route = createFileRoute("/api/v1/block-times")({
         };
 
         const cacheSeconds = windowParam === "1d" ? 120 : 600;
-        return new Response(JSON.stringify(body), {
+        const payload = JSON.stringify(body);
+        rememberGood(cacheKey, payload);
+        return new Response(payload, {
           status: 200,
           headers: {
             "Content-Type": "application/json",
