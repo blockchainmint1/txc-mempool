@@ -6,6 +6,8 @@
 //
 // Pure in-memory, no dependencies — safe on any runtime.
 
+import { CORS_HEADERS } from "@/lib/api/cors";
+
 export interface StaleEntry {
   body: string;
   contentType: string;
@@ -35,15 +37,7 @@ export function staleResponse(entry: StaleEntry): Response {
       "Content-Type": entry.contentType,
       "Cache-Control": "no-store",
       "X-Stale-Data": "1",
-      ...CORS_FALLBACK,
+      ...CORS_HEADERS,
     },
   });
 }
-
-// Local CORS copy — the cors module imports nothing from here, so this avoids
-// a cycle while keeping browser callers working on a stale answer.
-const CORS_FALLBACK = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Accept, Content-Type",
-};
