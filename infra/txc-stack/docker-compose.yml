@@ -114,9 +114,13 @@ services:
       - ./data/certbot/www:/var/www/certbot:ro
     environment:
       DOMAIN: ${DOMAIN}
+    # Reload every 6h so certificates renewed by certbot are picked up.
+    # Reloads must use -c /tmp/nginx.conf (the rendered copy); a plain
+    # `nginx -s reload` reads the raw template and fails on $DOMAIN.
     command: >
       /bin/sh -c "envsubst '$$DOMAIN' < /etc/nginx/nginx.conf > /tmp/nginx.conf
-      && exec nginx -c /tmp/nginx.conf -g 'daemon off;'"
+      && (while :; do sleep 6h; nginx -c /tmp/nginx.conf -s reload; done) &
+      exec nginx -c /tmp/nginx.conf -g 'daemon off;'"
 
   certbot:
     image: certbot/certbot:latest
