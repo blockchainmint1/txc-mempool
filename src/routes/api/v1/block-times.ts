@@ -7,6 +7,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { CORS_HEADERS, errorResponse, optionsHandler } from "@/lib/api/cors";
+import { lastGood, rememberGood, staleResponse } from "@/lib/api/stale-cache";
 import { sampleHeights, type BlockHeaderLite } from "@/lib/txc/hashrate";
 
 const BACKEND = "https://api.mempool.texitcoin.org/api";
@@ -111,11 +112,17 @@ export const Route = createFileRoute("/api/v1/block-times")({
           return errorResponse(`invalid window — use one of ${VALID_WINDOWS.join(", ")}`, 400);
         }
 
+        const cacheKey = `block-times:${windowParam}:${url.searchParams.get("mode") === "blocks" ? "blocks" : "agg"}`;
+
         let tip: number;
         try {
           tip = await fetchTipHeight();
         } catch (e) {
           console.error("tip lookup failed", e);
+          // Upstream blip: serve the last good answer if it's fresh enough,
+          // so the chart doesn't blank out.
+          const stale = lastGood(cacheKey, 30 * 60_000);
+          if (stale) return staleResponse(stale);
           return errorResponse("Upstream unavailable", 502);
         }
 
@@ -136,7 +143,11 @@ export const Route = createFileRoute("/api/v1/block-times")({
             next = lowest - 1;
           }
           const allBlocks = [...byHeight.values()].sort((a, b) => a.height - b.height);
-          if (allBlocks.length < 2) return errorResponse("no block data returned from backend", 502);
+          if (allBlocks.length < 2) {
+            const stale = lastGood(cacheKey, 30 * 60_000);
+            if (stale) return staleResponse(stale);
+            return errorResponse("no block data returned from backend", 502);
+          }
 
           // Only measure intervals between truly consecutive heights.
           const series = allBlocks
@@ -151,27 +162,27 @@ export const Route = createFileRoute("/api/v1/block-times")({
           const all = series.map((p) => p.avg).filter((d) => d < 24 * 3600);
           const avg = all.reduce((a, b) => a + b, 0) / all.length;
 
-          return new Response(
-            JSON.stringify({
-              window: "blocks",
-              tipHeight: tip,
-              computedAt: Math.floor(Date.now() / 1000),
-              targetBlockTimeSec: TARGET_BLOCK_TIME_SEC,
-              avgBlockTimeSec: avg,
-              fastestSec: Math.min(...all),
-              slowestSec: Math.max(...all),
-              sampledIntervals: all.length,
-              series,
-            }),
-            {
-              status: 200,
-              headers: {
-                "Content-Type": "application/json",
-                "Cache-Control": "public, max-age=60, s-maxage=60",
-                ...CORS_HEADERS,
-              },
+          const body = JSON.stringify({
+            window: "blocks",
+            tipHeight: tip,
+            computedAt: Math.floor(Date.now() / 1000),
+            targetBlockTimeSec: TARGET_BLOCK_TIME_SEC,
+            avgBlockTimeSec: avg,
+            fastestSec: Math.min(...all),
+            slowestSec: Math.max(...all),
+            sampledIntervals: all.length,
+            series,
+          });
+          rememberGood(cacheKey, body);
+
+          return new Response(body, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=60, s-maxage=60",
+              ...CORS_HEADERS,
             },
-          );
+          });
         }
 
         const heights = sampleHeights(tip, WINDOW_TO_SAMPLE[windowParam]);
@@ -179,6 +190,8 @@ export const Route = createFileRoute("/api/v1/block-times")({
           (c) => c.length > 1,
         );
         if (chunks.length === 0) {
+          const stale = lastGood(cacheKey, 30 * 60_000);
+          if (stale) return staleResponse(stale);
           return errorResponse("no block data returned from backend", 502);
         }
 
@@ -217,7 +230,9 @@ export const Route = createFileRoute("/api/v1/block-times")({
         };
 
         const cacheSeconds = windowParam === "1d" ? 120 : 600;
-        return new Response(JSON.stringify(body), {
+        const payload = JSON.stringify(body);
+        rememberGood(cacheKey, payload);
+        return new Response(payload, {
           status: 200,
           headers: {
             "Content-Type": "application/json",
