@@ -115,6 +115,7 @@ export const Route = createFileRoute("/api/v1/mining/hashrate")({
             400,
           );
         }
+        const cacheKey = `hashrate:${windowParam}`;
 
         // Pool stats and tip lookup run in parallel — the pool call is
         // best-effort and never blocks the response.
@@ -125,6 +126,10 @@ export const Route = createFileRoute("/api/v1/mining/hashrate")({
           tip = await fetchTipHeight();
         } catch (e) {
           console.error("tip lookup failed", e);
+          // Upstream blip: serve the last good answer if it's fresh enough,
+          // so the chart doesn't blank out.
+          const stale = lastGood(cacheKey, 60 * 60_000);
+          if (stale) return staleResponse(stale);
           return errorResponse("Upstream unavailable", 502);
         }
 
@@ -133,6 +138,8 @@ export const Route = createFileRoute("/api/v1/mining/hashrate")({
         const populated = chunks.filter((c) => c.length > 0);
 
         if (populated.length === 0) {
+          const stale = lastGood(cacheKey, 60 * 60_000);
+          if (stale) return staleResponse(stale);
           return errorResponse("no block data returned from backend", 502);
         }
 
@@ -178,7 +185,9 @@ export const Route = createFileRoute("/api/v1/mining/hashrate")({
         // Edge-cache: 1d window churns; 1y is basically static.
         const cacheSeconds = windowParam === "1d" ? 60 : windowParam === "1w" ? 300 : 1800;
 
-        return new Response(JSON.stringify(body), {
+        const payload = JSON.stringify(body);
+        rememberGood(cacheKey, payload);
+        return new Response(payload, {
           status: 200,
           headers: {
             "Content-Type": "application/json",
