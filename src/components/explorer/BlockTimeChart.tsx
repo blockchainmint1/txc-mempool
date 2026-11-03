@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
   ResponsiveContainer,
@@ -65,6 +65,9 @@ export function BlockTimeChart() {
     },
     refetchInterval: 5 * 60_000,
     staleTime: 5 * 60_000,
+    // Keep the previous chart visible while switching windows or on a
+    // transient refetch failure instead of blanking out.
+    placeholderData: keepPreviousData,
     retry: 2,
     retryDelay: (a) => 1000 * 2 ** a,
   });

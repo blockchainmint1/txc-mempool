@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
@@ -49,6 +49,9 @@ export function NetworkDifficultyChart() {
     },
     refetchInterval: 5 * 60_000,
     staleTime: 5 * 60_000,
+    // Keep the previous chart visible while switching windows or on a
+    // transient refetch failure instead of blanking out.
+    placeholderData: keepPreviousData,
     retry: 2,
     retryDelay: (a) => 1000 * 2 ** a,
   });
