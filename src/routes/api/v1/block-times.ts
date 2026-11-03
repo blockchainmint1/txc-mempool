@@ -143,7 +143,11 @@ export const Route = createFileRoute("/api/v1/block-times")({
             next = lowest - 1;
           }
           const allBlocks = [...byHeight.values()].sort((a, b) => a.height - b.height);
-          if (allBlocks.length < 2) return errorResponse("no block data returned from backend", 502);
+          if (allBlocks.length < 2) {
+            const stale = lastGood(cacheKey, 30 * 60_000);
+            if (stale) return staleResponse(stale);
+            return errorResponse("no block data returned from backend", 502);
+          }
 
           // Only measure intervals between truly consecutive heights.
           const series = allBlocks
@@ -158,27 +162,27 @@ export const Route = createFileRoute("/api/v1/block-times")({
           const all = series.map((p) => p.avg).filter((d) => d < 24 * 3600);
           const avg = all.reduce((a, b) => a + b, 0) / all.length;
 
-          return new Response(
-            JSON.stringify({
-              window: "blocks",
-              tipHeight: tip,
-              computedAt: Math.floor(Date.now() / 1000),
-              targetBlockTimeSec: TARGET_BLOCK_TIME_SEC,
-              avgBlockTimeSec: avg,
-              fastestSec: Math.min(...all),
-              slowestSec: Math.max(...all),
-              sampledIntervals: all.length,
-              series,
-            }),
-            {
-              status: 200,
-              headers: {
-                "Content-Type": "application/json",
-                "Cache-Control": "public, max-age=60, s-maxage=60",
-                ...CORS_HEADERS,
-              },
+          const body = JSON.stringify({
+            window: "blocks",
+            tipHeight: tip,
+            computedAt: Math.floor(Date.now() / 1000),
+            targetBlockTimeSec: TARGET_BLOCK_TIME_SEC,
+            avgBlockTimeSec: avg,
+            fastestSec: Math.min(...all),
+            slowestSec: Math.max(...all),
+            sampledIntervals: all.length,
+            series,
+          });
+          rememberGood(cacheKey, body);
+
+          return new Response(body, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=60, s-maxage=60",
+              ...CORS_HEADERS,
             },
-          );
+          });
         }
 
         const heights = sampleHeights(tip, WINDOW_TO_SAMPLE[windowParam]);
