@@ -112,11 +112,17 @@ export const Route = createFileRoute("/api/v1/block-times")({
           return errorResponse(`invalid window — use one of ${VALID_WINDOWS.join(", ")}`, 400);
         }
 
+        const cacheKey = `block-times:${windowParam}:${url.searchParams.get("mode") === "blocks" ? "blocks" : "agg"}`;
+
         let tip: number;
         try {
           tip = await fetchTipHeight();
         } catch (e) {
           console.error("tip lookup failed", e);
+          // Upstream blip: serve the last good answer if it's fresh enough,
+          // so the chart doesn't blank out.
+          const stale = lastGood(cacheKey, 30 * 60_000);
+          if (stale) return staleResponse(stale);
           return errorResponse("Upstream unavailable", 502);
         }
 

@@ -13,6 +13,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { CORS_HEADERS, errorResponse, optionsHandler } from "@/lib/api/cors";
+import { lastGood, rememberGood, staleResponse } from "@/lib/api/stale-cache";
 import { fetchPoolNetworkStats } from "@/lib/txc/pool";
 import {
   difficultyFromChunks,
