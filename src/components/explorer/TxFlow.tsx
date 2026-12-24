@@ -335,7 +335,7 @@ function SendToManyDetail({
               ) : (
                 <span className="text-muted-foreground min-w-[12ch] flex-1 basis-[34ch]">vout #{out.vout}</span>
               )}
-              <span className="flex-shrink-0 tabular-nums">
+              <span className="flex-shrink-0 tabular-nums ml-auto text-right">
                 <OmniAmount raw={out.amount} prop={prop} registry={registry} compact showRaw={showRaw} />
               </span>
             </div>
