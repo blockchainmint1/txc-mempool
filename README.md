@@ -192,27 +192,50 @@ infra/txc-stack/
 
 ## Part of the Honest Money ecosystem
 
-**[Honest Money](https://honest.money)** is the umbrella for the networks, coins, tools, applications, and services working toward a more honest financial system.
+<div align="center">
+
+### *"Money should be honest."*
+
+**[Honest Money](https://honest.money)** · Est. 2008 · Mined in Texas
+
+</div>
+
+The **Honest Money Ecosystem (HME)** is the umbrella for our networks, coins, tools, apps, dapps and services. The conviction is simple: money is a receipt for work performed, and it should not be quietly devalued. TXC Mempool is one of the ecosystem's tools, and every HME property carries the same footer: ecosystem attribution, Terms, Privacy and the **[Manifesto](https://honest.money/manifesto)**.
 
 ### Ecosystem coins
 
-| Coin                | Network                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| **TXC — TEXITcoin** | [Chain home](https://texitcoin.org) · [Build on TXC and Omni Layer](https://texitcoin.org/build) |
-| **ISK**             | An Honest Money ecosystem coin, using address path `969696`.                                     |
-| **ZCU — ZeroChill** | [Learn and build with ZCU](https://zerochill.com/build)                                          |
+| Coin                                     | What it is                                                                                                                                                           | Build                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **TXC** · [TEXITcoin](https://texitcoin.org)            | Layer-1 proof-of-work currency. Scrypt, merge-mined with Litecoin and Dogecoin, 3-minute blocks, hard cap of 353,396,296 TXC, zero premine. Omni Layer tokens on top. | [texitcoin.org/build](https://texitcoin.org/build)                                      |
+| **ISK** · [Iskander Network](https://iskandernetwork.com) | A Wyoming DUNA mining ISK, TXC and the rest of the ecosystem. Same codebase and conventions as TXC; its BIP44 coin type is `969696` where TXC uses `696969`.          | [iskandernetwork.com](https://iskandernetwork.com) · [TXC/ISK explorer](https://explorer.texitcoin.org) |
+| **ZCU** · [ZeroChill](https://zerochill.com)            | EVM-compatible Layer 1 powering the Zero Chill gaming ecosystem. Scrypt AuxPoW merged mining, chain ID `90031273`. "The blockchain built for play."                   | [zerochill.com/build](https://zerochill.com/build) · [ZCU mempool](https://mempool.zerochill.com) |
 
 ### Family of tools
 
-| Tool                                                   | What it provides                                        |
-| ------------------------------------------------------ | ------------------------------------------------------- |
-| [TXC Mempool](https://mempool.texitcoin.org)           | This explorer and its public chain API.                 |
-| [TXC Token Explorer](https://tokens.texitcoin.org)     | Omni Layer token discovery and balances.                |
-| [TXC Price](https://price.texitcoin.org)               | TEXITcoin market information.                           |
-| [Honest Money Pool](https://pool.honest.money)         | Mining-pool services.                                   |
-| [Honest Money Ecosystem API](https://honest.money/api) | Current partner integration and participation guidance. |
+| Tool                                                     | What it provides                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------- |
+| [TXC Mempool](https://mempool.texitcoin.org)             | This explorer, its public chain API and the TXC wallet backend.     |
+| [TXC Explorer](https://explorer.texitcoin.org)           | Classic block explorer for the TXC and ISK chains.                  |
+| [Tokens](https://tokens.texitcoin.org)                   | Omni Layer token registry, issuance and balances.                   |
+| [Web Wallet](https://wallet.texitcoin.org)               | Non-custodial browser wallet for TXC and ISK.                       |
+| [Honest Money Wallet](https://mobile.honest.money)       | Mobile wallet for the ecosystem.                                    |
+| [EVM Wallet](https://evm.honest.money)                   | Wallet for ZCU and other EVM assets.                                |
+| [HME Swap](https://swap.honest.money)                    | Swap between ecosystem assets.                                      |
+| [wTXC](https://wtxc.texitcoin.org)                       | Wrapped TXC on Ethereum: wrap and unwrap.                           |
+| [Vote](https://vote.texitcoin.org)                       | On-chain governance.                                                |
+| [Mining Pool](https://pool.honest.money)                 | Scrypt pool for the ecosystem coins.                                |
+| [Node Spinner](https://spinner.texitcoin.org)            | Guided TXC full-node installer.                                     |
+| [Seed Builder](https://words.honest.money)               | Build and check 24-word seeds offline.                              |
+| [Help Center](https://help.honest.money)                 | Support for every ecosystem property.                               |
+| [Ecosystem API](https://honest.money/api)                | Sign-in, wallet linking, calendar, news, mailing-list and referral integration for participating sites. |
+
+Projects in the wider ecosystem include [NectarPay](https://nectar-pay.com), [Imagine Nation](https://imaginenation.com), [Crypto U](https://cryptou.ai), [streamTXC](https://streamtxc.com), [CryptoPOP](https://cryptopop.org), [Fair.money](https://fair.money), [Digital Downtown](https://digitaldowntown.com), [Blockchain Mint](https://blockchainmint.com), [File Fingerprint](https://filefingerprint.com), [mineTXC](https://minetxc.com) and the [Texas Stable Dollar](https://tsd.honest.money). The full list lives at **[honest.money](https://honest.money)**.
 
 New ecosystem integrators should start with the current guidance at **[honest.money/api](https://honest.money/api)** rather than copying credentials or integration assumptions from an older project.
+
+### Policies
+
+[Terms of Use](https://mempool.texitcoin.org/terms) · [Privacy Policy](https://mempool.texitcoin.org/privacy) · [Manifesto](https://honest.money/manifesto)
 
 ## Contributing
 
@@ -238,6 +261,8 @@ Development continues in the [Lovable project editor](https://lovable.dev/projec
 
 **Explore the chain. Build on honest money.**
 
-[Explorer](https://mempool.texitcoin.org) · [API](https://mempool.texitcoin.org/docs) · [TEXITcoin](https://texitcoin.org) · [Honest Money](https://honest.money)
+[Explorer](https://mempool.texitcoin.org) · [API](https://mempool.texitcoin.org/docs) · [TEXITcoin](https://texitcoin.org) · [Iskander Network](https://iskandernetwork.com) · [ZeroChill](https://zerochill.com) · [Honest Money](https://honest.money)
+
+Part of the [honest.money](https://honest.money) ecosystem · [Terms](https://mempool.texitcoin.org/terms) · [Privacy](https://mempool.texitcoin.org/privacy) · [Manifesto](https://honest.money/manifesto)
 
 </div>
