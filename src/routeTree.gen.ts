@@ -17,7 +17,9 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as GraphsRouteImport } from './routes/graphs'
 import { Route as MempoolRouteImport } from './routes/mempool'
 import { Route as MiningRouteImport } from './routes/mining'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RichlistRouteImport } from './routes/richlist'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AddressAddrRouteImport } from './routes/address.$addr'
 import { Route as ApiIndexRouteImport } from './routes/api/index'
 import { Route as ApiFeeEstimatesRouteImport } from './routes/api/fee-estimates'
@@ -123,9 +125,19 @@ const MiningRoute = MiningRouteImport.update({
   path: '/mining',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RichlistRoute = RichlistRouteImport.update({
   id: '/richlist',
   path: '/richlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AddressAddrRoute = AddressAddrRouteImport.update({
@@ -462,7 +474,9 @@ export interface FileRoutesByFullPath {
   '/graphs': typeof GraphsRoute
   '/mempool': typeof MempoolRouteWithChildren
   '/mining': typeof MiningRoute
+  '/privacy': typeof PrivacyRoute
   '/richlist': typeof RichlistRoute
+  '/terms': typeof TermsRoute
   '/address/$addr': typeof AddressAddrRoute
   '/api/fee-estimates': typeof ApiFeeEstimatesRoute
   '/api/tx': typeof ApiTxRouteWithChildren
@@ -536,7 +550,9 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/graphs': typeof GraphsRoute
   '/mining': typeof MiningRoute
+  '/privacy': typeof PrivacyRoute
   '/richlist': typeof RichlistRoute
+  '/terms': typeof TermsRoute
   '/address/$addr': typeof AddressAddrRoute
   '/api/fee-estimates': typeof ApiFeeEstimatesRoute
   '/api/tx': typeof ApiTxRouteWithChildren
@@ -612,7 +628,9 @@ export interface FileRoutesById {
   '/graphs': typeof GraphsRoute
   '/mempool': typeof MempoolRouteWithChildren
   '/mining': typeof MiningRoute
+  '/privacy': typeof PrivacyRoute
   '/richlist': typeof RichlistRoute
+  '/terms': typeof TermsRoute
   '/address/$addr': typeof AddressAddrRoute
   '/api/fee-estimates': typeof ApiFeeEstimatesRoute
   '/api/tx': typeof ApiTxRouteWithChildren
@@ -689,7 +707,9 @@ export interface FileRouteTypes {
     | '/graphs'
     | '/mempool'
     | '/mining'
+    | '/privacy'
     | '/richlist'
+    | '/terms'
     | '/address/$addr'
     | '/api/fee-estimates'
     | '/api/tx'
@@ -763,7 +783,9 @@ export interface FileRouteTypes {
     | '/docs'
     | '/graphs'
     | '/mining'
+    | '/privacy'
     | '/richlist'
+    | '/terms'
     | '/address/$addr'
     | '/api/fee-estimates'
     | '/api/tx'
@@ -838,7 +860,9 @@ export interface FileRouteTypes {
     | '/graphs'
     | '/mempool'
     | '/mining'
+    | '/privacy'
     | '/richlist'
+    | '/terms'
     | '/address/$addr'
     | '/api/fee-estimates'
     | '/api/tx'
@@ -914,7 +938,9 @@ export interface RootRouteChildren {
   GraphsRoute: typeof GraphsRoute
   MempoolRoute: typeof MempoolRouteWithChildren
   MiningRoute: typeof MiningRoute
+  PrivacyRoute: typeof PrivacyRoute
   RichlistRoute: typeof RichlistRoute
+  TermsRoute: typeof TermsRoute
   AddressAddrRoute: typeof AddressAddrRoute
   ApiFeeEstimatesRoute: typeof ApiFeeEstimatesRoute
   ApiTxRoute: typeof ApiTxRouteWithChildren
@@ -1018,11 +1044,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MiningRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/richlist': {
       id: '/richlist'
       path: '/richlist'
       fullPath: '/richlist'
       preLoaderRoute: typeof RichlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/address/$addr': {
@@ -1603,7 +1643,9 @@ const rootRouteChildren: RootRouteChildren = {
   GraphsRoute: GraphsRoute,
   MempoolRoute: MempoolRouteWithChildren,
   MiningRoute: MiningRoute,
+  PrivacyRoute: PrivacyRoute,
   RichlistRoute: RichlistRoute,
+  TermsRoute: TermsRoute,
   AddressAddrRoute: AddressAddrRoute,
   ApiFeeEstimatesRoute: ApiFeeEstimatesRoute,
   ApiTxRoute: ApiTxRouteWithChildren,
