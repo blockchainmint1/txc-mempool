@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { satsToTxc, shortHash, formatOmniAmount } from "@/lib/txc/format";
 import { decodeOpReturn, omniLabel, isOpReturn, type OmniMessage } from "@/lib/txc/omni";
 import type { Tx, TxVin, TxVout } from "@/lib/txc/esplora";
-import { useOmniProperties, type OmniProperty, type OmniPropertyMap } from "@/hooks/use-omni-properties";
+import { useOmniProperties, type OmniProperty, type OmniPropertyMap, type OmniRegistryStatus } from "@/hooks/use-omni-properties";
 
 function DetailRow({ label, value, mono = true }: { label: string; value: React.ReactNode; mono?: boolean }) {
   return (
@@ -124,7 +124,19 @@ function VinRow({ v, index }: { v: TxVin; index: number }) {
   );
 }
 
-function VoutRow({ o, index, allVouts, props }: { o: TxVout; index: number; allVouts: TxVout[]; props?: OmniPropertyMap }) {
+function VoutRow({
+  o,
+  index,
+  allVouts,
+  props,
+  registry,
+}: {
+  o: TxVout;
+  index: number;
+  allVouts: TxVout[];
+  props?: OmniPropertyMap;
+  registry: OmniRegistryStatus;
+}) {
   const [open, setOpen] = useState(false);
   const opReturn = isOpReturn(o);
   const decoded = opReturn ? decodeOpReturn(o.scriptpubkey) : null;
@@ -184,7 +196,7 @@ function VoutRow({ o, index, allVouts, props }: { o: TxVout; index: number; allV
           <DetailRow label="ScriptPubKey (ASM)" value={<ScriptAsm asm={o.scriptpubkey_asm} />} />
           <DetailRow label="ScriptPubKey (HEX)" value={o.scriptpubkey} />
           {opReturn && decoded?.kind === "omni" && (
-            <DetailRow label="Omni" value={<OmniDetail msg={decoded.message} vouts={allVouts} prop={omniProp} registryLoaded={!!props} />} mono={false} />
+            <DetailRow label="Omni" value={<OmniDetail msg={decoded.message} vouts={allVouts} prop={omniProp} registry={registry} />} mono={false} />
           )}
           {opReturn && decoded?.kind === "text" && (
             <DetailRow label="UTF-8" value={<>"{decoded.text}"</>} />
@@ -203,34 +215,48 @@ function lookupProperty(msg: OmniMessage, props?: OmniPropertyMap): OmniProperty
 
 /**
  * Raw Omni amount plus, when divisibility is known, the human-readable value.
- * Unknown properties (registry unavailable, or a token issued since the
- * indexer last scanned) fall back to the raw integer so nothing is hidden.
+ * Unknown properties fall back to the raw integer so nothing is hidden, and
+ * the note says whether the registry is still loading, failed, or simply
+ * does not know this id (a token issued since the indexer last scanned).
  */
 function OmniAmount({
   raw,
   prop,
-  registryLoaded,
+  registry,
   divisible,
+  compact = false,
 }: {
   raw: bigint;
   prop?: OmniProperty;
-  registryLoaded: boolean;
+  registry: OmniRegistryStatus;
   /** Override when the message itself states divisibility (property creation). */
   divisible?: boolean;
+  /** Per-recipient rows: number only; name and raw value live in the title. */
+  compact?: boolean;
 }) {
   const known = divisible ?? prop?.divisible;
   if (known === undefined) {
+    const note =
+      registry === "loading" ? "looking up property…"
+      : registry === "error" ? "registry unavailable"
+      : registry === "ready" ? "unknown property"
+      : "";
     return (
       <>
         <span className="text-foreground">{raw.toString()}</span>
-        <span className="text-muted-foreground"> base units{registryLoaded ? " · unknown property" : ""}</span>
+        <span className="text-muted-foreground"> base units{note ? ` · ${note}` : ""}</span>
       </>
     );
   }
   const ticker = prop?.name.trim();
+  const pretty = formatOmniAmount(raw, known);
+  if (compact) {
+    const title = `${pretty}${ticker ? ` ${ticker}` : ""}${known ? ` (raw ${raw.toString()})` : ""}`;
+    return <span className="text-foreground" title={title}>{pretty}</span>;
+  }
   return (
     <>
-      <span className="text-foreground">{formatOmniAmount(raw, known)}</span>
+      <span className="text-foreground">{pretty}</span>
       {ticker && <span className="text-foreground"> {ticker}</span>}
       {known && <span className="text-muted-foreground"> · raw {raw.toString()}</span>}
     </>
@@ -255,19 +281,19 @@ function OmniDetail({
   msg,
   vouts,
   prop,
-  registryLoaded,
+  registry,
 }: {
   msg: OmniMessage;
   vouts?: TxVout[];
   prop?: OmniProperty;
-  registryLoaded: boolean;
+  registry: OmniRegistryStatus;
 }) {
   switch (msg.kind) {
     case "simple-send":
       return (
         <div className="space-y-0.5 font-mono text-[11px]">
           <PropertyLine id={msg.propertyId} prop={prop} />
-          <div>Amount: <OmniAmount raw={msg.amount} prop={prop} registryLoaded={registryLoaded} /></div>
+          <div>Amount: <OmniAmount raw={msg.amount} prop={prop} registry={registry} /></div>
         </div>
       );
     case "send-to-many": {
@@ -277,20 +303,26 @@ function OmniDetail({
           <PropertyLine id={msg.propertyId} prop={prop} />
           <div>
             Recipients: <span className="text-foreground">{msg.outputs.length}</span> — Total:{" "}
-            <OmniAmount raw={total} prop={prop} registryLoaded={registryLoaded} />
+            <OmniAmount raw={total} prop={prop} registry={registry} />
           </div>
           <div className="pt-1 space-y-0.5">
             {msg.outputs.map((out, i) => {
               const addr = vouts?.[out.vout]?.scriptpubkey_address;
               return (
-                <div key={i} className="flex items-baseline gap-2">
+                <div key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   {addr ? (
-                    <Link to="/address/$addr" params={{ addr }} className="text-accent hover:text-primary truncate">{addr}</Link>
+                    <Link
+                      to="/address/$addr"
+                      params={{ addr }}
+                      className="text-accent hover:text-primary truncate min-w-[12ch] flex-1 basis-[16ch]"
+                    >
+                      {addr}
+                    </Link>
                   ) : (
-                    <span className="text-muted-foreground">vout #{out.vout}</span>
+                    <span className="text-muted-foreground min-w-[12ch] flex-1 basis-[16ch]">vout #{out.vout}</span>
                   )}
-                  <span className="flex-shrink-0">
-                    <OmniAmount raw={out.amount} prop={prop} registryLoaded={registryLoaded} />
+                  <span className="flex-shrink-0 tabular-nums">
+                    <OmniAmount raw={out.amount} prop={prop} registry={registry} compact />
                   </span>
                 </div>
               );
@@ -304,7 +336,7 @@ function OmniDetail({
       return (
         <div className="space-y-0.5 font-mono text-[11px]">
           <PropertyLine id={msg.propertyId} prop={prop} />
-          <div>Amount: <OmniAmount raw={msg.amount} prop={prop} registryLoaded={registryLoaded} /></div>
+          <div>Amount: <OmniAmount raw={msg.amount} prop={prop} registry={registry} /></div>
           {msg.note && <div>Note: <span className="text-foreground">{msg.note}</span></div>}
         </div>
       );
@@ -326,7 +358,7 @@ function OmniDetail({
               Initial supply:{" "}
               <OmniAmount
                 raw={msg.amount}
-                registryLoaded={registryLoaded}
+                registry={registry}
                 divisible={msg.propertyType === 2 ? true : msg.propertyType === 1 ? false : undefined}
               />
             </div>
@@ -349,7 +381,15 @@ export function TxFlow({ tx }: { tx: Tx }) {
   // Only fetch the Omni property registry when the transaction carries an
   // Omni payload; plain TXC transfers never make the request.
   const hasOmni = tx.vout.some((o) => isOpReturn(o) && decodeOpReturn(o.scriptpubkey).kind === "omni");
-  const props = useOmniProperties(hasOmni).data;
+  const registryQuery = useOmniProperties(hasOmni);
+  const props = registryQuery.data;
+  const registry: OmniRegistryStatus = !hasOmni
+    ? "idle"
+    : registryQuery.isError && !props
+      ? "error"
+      : props
+        ? "ready"
+        : "loading";
   return (
     <div className="grid md:grid-cols-2 gap-4">
       <div>
@@ -365,7 +405,7 @@ export function TxFlow({ tx }: { tx: Tx }) {
           Outputs ({tx.vout.length})
         </div>
         <div className="space-y-2">
-          {tx.vout.map((o, i) => <VoutRow key={i} o={o} index={i} allVouts={tx.vout} props={props} />)}
+          {tx.vout.map((o, i) => <VoutRow key={i} o={o} index={i} allVouts={tx.vout} props={props} registry={registry} />)}
         </div>
       </div>
     </div>
