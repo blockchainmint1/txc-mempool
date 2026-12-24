@@ -83,3 +83,26 @@ export function classifySearch(raw: string): SearchKind {
   if (/^txc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{6,100}$/i.test(s)) return "address";
   return "unknown";
 }
+
+/**
+ * Format a raw Omni amount (u64 base units as BigInt) for display.
+ *
+ * Divisible properties carry eight implied decimals, matching the indexer's
+ * fmtAmount so the site and the API agree. Indivisible properties are plain
+ * counts. Pure BigInt arithmetic, so large supplies keep full precision.
+ */
+export function formatOmniAmount(raw: bigint, divisible: boolean): string {
+  const neg = raw < 0n;
+  const abs = neg ? -raw : raw;
+  if (!divisible) return `${neg ? "-" : ""}${groupDigits(abs.toString())}`;
+  const whole = abs / 100_000_000n;
+  const frac = abs % 100_000_000n;
+  const wholeStr = groupDigits(whole.toString());
+  if (frac === 0n) return `${neg ? "-" : ""}${wholeStr}`;
+  const fracStr = frac.toString().padStart(8, "0").replace(/0+$/, "");
+  return `${neg ? "-" : ""}${wholeStr}.${fracStr}`;
+}
+
+function groupDigits(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
