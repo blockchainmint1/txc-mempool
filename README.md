@@ -110,7 +110,7 @@ Both `/api/...` and `/api/v1/...` compatibility paths are supported for the core
                      TEXITcoin source of truth
 ```
 
-The website is built with React 19, TanStack Start, TypeScript, Tailwind CSS, and Vite, and is deployed to Cloudflare Workers. The separate AWS services run the node-facing indexer and wallet protocol endpoint; they are not part of the website's Worker runtime.
+The website is built with React 19, TanStack Start, TypeScript, Tailwind CSS, and Vite. It is self-hosted: a Docker-built Node server on our own AWS host, behind a shared Caddy proxy, managed with the [selfhost toolkit](https://github.com/blockchainmint1/selfhost). The indexer and wallet protocol endpoint run on a separate AWS host and are not part of the website's process. See [Deploying the website](#deploying-the-website).
 
 Chain and wallet history come from our own infrastructure. USD market quotes are the deliberate exception: when configured, they use CoinMarketCap with short-lived caching and stale-data fallback.
 
@@ -171,7 +171,35 @@ The stack includes scripts for setup, deployment, backups, health checks, monito
 - [Electrum shim](./infra/txc-stack/electrum-shim/README.md)
 - [Electrum migration runbook](./infra/txc-stack/ELECTRUM_MIGRATION_RUNBOOK.md)
 
-> **Production note:** infrastructure updates and website publishing are separate steps. Updating this repository does not, by itself, rebuild the services on the AWS box.
+> **Production note:** infrastructure updates and website publishing are separate steps. Merging to `main` publishes nothing by itself; the website host and the API host are each updated by hand as described below and in the stack runbook.
+
+## Deploying the website
+
+The website runs on the utilities host as one app of the [selfhost toolkit](https://github.com/blockchainmint1/selfhost), alongside other Honest Money sites. The toolkit builds this repository into a plain Node server image (`NITRO_PRESET=node-server`, Bun install with a frozen lockfile) and routes the domain through the shared Caddy proxy.
+
+Changes must be merged to `main` and have passed the independent review before they are deployed. Then, on the host:
+
+```bash
+# 1. Inspect: which app serves the domain, which checkout, which branch, how far behind main
+cd ~/selfhost && ENV=$(grep -l '^DOMAIN=mempool.texitcoin.org' apps/*/.env) \
+  && APP=$(basename "$(dirname "$ENV")") && SRC=$(grep '^APP_SRC=' "$ENV" | cut -d= -f2-) \
+  && echo "app=$APP src=$SRC" && git -C "$SRC" fetch -q origin && git -C "$SRC" status -sb | head -1 \
+  && git -C "$SRC" log --oneline -1
+
+# 2. Deploy: fast-forward the checkout, rebuild the image, swap the container, reload the proxy
+git -C "$SRC" pull --ff-only && bin/up "$APP" && bin/status
+
+# 3. Verify
+curl -s https://mempool.texitcoin.org/terms | grep -o 'Terms of Use' | head -1
+```
+
+Notes:
+
+- `bin/up` validates the proxy configuration before applying it, so a bad route cannot take the other sites down. The old container keeps serving until the new one is healthy.
+- The build uses `bun install --frozen-lockfile`, so `bun.lock` must match `package.json` on `main`.
+- The explorer has no database, so `bin/migrate` is not needed.
+- Do not edit `apps/<app>/.env`, `app.env`, `shared.env` or the generated Caddy site files by hand. Server-side secrets are entered with `bin/secret <app> NAME`. If a change reads a new environment variable, `bin/secret <app> --scan <checkout>` lists every name the code reads and whether it is set.
+- The API host (`infra/txc-stack`) is deployed separately with `scripts/deploy.sh`.
 
 ## Project map
 
@@ -251,9 +279,9 @@ This is a live production service. Changes must receive the required independent
 
 For security concerns, avoid posting sensitive details or credentials in a public issue. Contact **[hello@texitcoin.org](mailto:hello@texitcoin.org)**.
 
-## Built with Lovable
+## History
 
-Development continues in the [Lovable project editor](https://lovable.dev/projects/a356bfa6-5f63-4466-b99d-f11202767549). Repository changes remain available for normal Git-based development and deployment.
+The website began as a Lovable project and still uses Lovable's Vite configuration package for its build. It is no longer hosted or published by Lovable; development is ordinary Git-based work on this repository, and publishing is the manual deploy described above.
 
 ---
 
